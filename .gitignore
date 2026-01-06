@@ -1,0 +1,29 @@
+# Build artifacts
+build/
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+
+# Compiled binaries
+*.exe
+test_ifc_refactoring
+test_performance_metrics
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Backup files
+*.bak
+*.backup
+mlkem-native.backup/
+
+# Temporary files
+*.tmp
+*.log
