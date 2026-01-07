@@ -161,7 +161,7 @@ int tee_keyvault_session_delete(session_id_t session_id);
  * Name:        tee_keyvault_session_store
  *
  * Description: Store a shared secret and return session_id.
- *              Used internally by inner_policy after encapsulation.
+ *              Used internally by TEE after encapsulation.
  *
  * Arguments:   - const uint8_t *ss: pointer to input shared secret
  *                (MLKEM_SSBYTES bytes)
@@ -174,5 +174,32 @@ int tee_keyvault_session_delete(session_id_t session_id);
  **************************************************/
 int tee_keyvault_session_store(const uint8_t ss[MLKEM_SSBYTES],
                                 session_id_t *session_id);
+
+/*************************************************
+ * Name:        tee_keyvault_encapsulate_with_buf
+ *
+ * Description: Complete encapsulation using public key and buf (coins || Hash_H(pk)).
+ *              This function generates kr internally in TEE, uses it for encryption,
+ *              and stores the shared secret internally.
+ *              This ensures no secret material (kr, ss) exists in Inner Policy.
+ *
+ * Arguments:   - const uint8_t *pk: pointer to input public key
+ *                (MLKEM_INDCCA_PUBLICKEYBYTES bytes)
+ *              - uint8_t *ct: pointer to output ciphertext
+ *                (MLKEM_INDCCA_CIPHERTEXTBYTES bytes)
+ *              - const uint8_t *buf: pointer to input buffer
+ *                (2 * MLKEM_SYMBYTES bytes) = coins || Hash_H(pk) - public info
+ *              - session_id_t *session_id: pointer to output session identifier
+ *
+ * Returns:     - TEE_SUCCESS on success
+ *              - TEE_ERR_FAIL on failure
+ *              - TEE_ERR_OUT_OF_MEMORY on allocation failure
+ *
+ * Note: SECRET INTERNAL - kr and ss are generated and stored only in TEE
+ **************************************************/
+int tee_keyvault_encapsulate_with_buf(const uint8_t pk[MLKEM_INDCCA_PUBLICKEYBYTES],
+                                      uint8_t ct[MLKEM_INDCCA_CIPHERTEXTBYTES],
+                                      const uint8_t buf[2 * MLKEM_SYMBYTES],
+                                      session_id_t *session_id);
 
 #endif /* TEE_KEYVAULT_INTERFACE_H */

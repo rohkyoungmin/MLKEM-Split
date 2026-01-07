@@ -16,9 +16,9 @@
 #define MLK_INDCPA_H
 
 #include <stdint.h>
-#include "cbmc.h"
-#include "common.h"
-#include "poly_k.h"
+#include "../outer_stub/crypto_primitives/cbmc.h"
+#include "../outer_stub/crypto_primitives/common.h"
+#include "../outer_stub/crypto_primitives/poly_k.h"
 
 #define mlk_gen_matrix MLK_NAMESPACE_K(gen_matrix)
 /*************************************************

@@ -19,13 +19,13 @@
 
 #include <stdint.h>
 
-#include "cbmc.h"
-#include "debug.h"
+#include "../outer_stub/crypto_primitives/cbmc.h"
+#include "../outer_stub/crypto_primitives/debug.h"
 #include "indcpa.h"
-#include "poly.h"
-#include "poly_k.h"
+#include "../outer_stub/crypto_primitives/poly.h"
+#include "../outer_stub/crypto_primitives/poly_k.h"
 #include "randombytes.h"
-#include "sampling.h"
+#include "../outer_stub/crypto_primitives/sampling.h"
 #include "symmetric.h"
 
 /* Parameter set namespacing

@@ -7,8 +7,8 @@
 
 #include <stdint.h>
 
-#include "cbmc.h"
-#include "common.h"
+#include "../outer_stub/crypto_primitives/cbmc.h"
+#include "../outer_stub/crypto_primitives/common.h"
 
 #if !defined(MLK_CONFIG_NO_RANDOMIZED_API)
 #if !defined(MLK_CONFIG_CUSTOM_RANDOMBYTES)

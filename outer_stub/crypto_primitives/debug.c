@@ -5,14 +5,14 @@
 
 /* NOTE: You can remove this file unless you compile with MLKEM_DEBUG. */
 
-#include "common.h"
+#include "../outer_stub/crypto_primitives/common.h"
 
 #if !defined(MLK_CONFIG_MULTILEVEL_NO_SHARED) && defined(MLKEM_DEBUG)
 
 
 #include <stdio.h>
 #include <stdlib.h>
-#include "debug.h"
+#include "../outer_stub/crypto_primitives/debug.h"
 
 #define MLK_DEBUG_ERROR_HEADER "[ERROR:%s:%04d] "
 

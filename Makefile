@@ -5,7 +5,7 @@
 
 CC = gcc
 CFLAGS = -Wall -Wextra -O2 -std=c99
-INCLUDES = -I. -Itee_keyvault -Iinner_policy -Iouter_stub
+INCLUDES = -I. -Itee_keyvault -Iinner_policy -Iouter_stub -Iouter_stub/crypto_primitives
 
 # Parameter set (512, 768, or 1024)
 PARAMETER_SET ?= 512
@@ -24,20 +24,24 @@ INNER_OBJDIR = $(OBJDIR)/inner_policy
 OUTER_OBJDIR = $(OBJDIR)/outer_stub
 TEST_OBJDIR = $(OBJDIR)/tests
 
-# TEE KeyVault sources (secret-dependent operations)
+# TEE KeyVault sources (secret-dependent operations only)
+# Only secret key operations: keypair generation, decapsulation, secret key storage
 TEE_SOURCES = $(TEE_SRCDIR)/tee_keyvault_impl.c \
-              $(TEE_SRCDIR)/indcpa.c \
-              $(TEE_SRCDIR)/poly.c \
-              $(TEE_SRCDIR)/poly_k.c \
-              $(TEE_SRCDIR)/sampling.c \
-              $(TEE_SRCDIR)/compress.c \
-              $(TEE_SRCDIR)/verify.c
+              $(TEE_SRCDIR)/indcpa.c
 
 # Inner Policy sources (non-secret operations)
+# Public key operations: encapsulation, public key checks
 INNER_SOURCES = $(INNER_SRCDIR)/inner_policy_impl.c
 
-# Outer Stub sources (public API)
-OUTER_SOURCES = $(OUTER_SRCDIR)/outer_stub_impl.c
+# Outer Stub sources (public API + non-secret cryptographic primitives)
+# Non-secret heavy operations: polynomial arithmetic, sampling, compression, hashing
+OUTER_SRCDIR_CRYPTO = $(OUTER_SRCDIR)/crypto_primitives
+OUTER_SOURCES = $(OUTER_SRCDIR)/outer_stub_impl.c \
+                $(OUTER_SRCDIR_CRYPTO)/poly.c \
+                $(OUTER_SRCDIR_CRYPTO)/poly_k.c \
+                $(OUTER_SRCDIR_CRYPTO)/sampling.c \
+                $(OUTER_SRCDIR_CRYPTO)/compress.c \
+                $(OUTER_SRCDIR_CRYPTO)/verify.c
 
 # Test sources
 TEST_SOURCES = $(TEST_SRCDIR)/test_ifc_refactoring.c \
@@ -50,8 +54,8 @@ INNER_OBJECTS = $(INNER_SOURCES:%.c=$(OBJDIR)/%.o)
 OUTER_OBJECTS = $(OUTER_SOURCES:%.c=$(OBJDIR)/%.o)
 TEST_OBJECTS = $(TEST_SOURCES:%.c=$(OBJDIR)/%.o)
 
-# FIPS202 sources (if needed)
-FIPS202_SRCDIR = $(TEE_SRCDIR)/fips202
+# FIPS202 sources (moved to Outer Stub - non-secret hashing operations)
+FIPS202_SRCDIR = $(OUTER_SRCDIR_CRYPTO)/fips202
 FIPS202_SOURCES = $(wildcard $(FIPS202_SRCDIR)/*.c)
 FIPS202_OBJECTS = $(FIPS202_SOURCES:%.c=$(OBJDIR)/%.o)
 
@@ -69,7 +73,7 @@ all: directories $(LIBRARY)
 
 directories:
 	@mkdir -p $(OBJDIR) $(TEE_OBJDIR) $(INNER_OBJDIR) $(OUTER_OBJDIR) $(TEST_OBJDIR)
-	@mkdir -p $(OBJDIR)/$(FIPS202_SRCDIR)
+	@mkdir -p $(OBJDIR)/$(OUTER_SRCDIR_CRYPTO)/fips202
 
 # Library
 $(LIBRARY): $(ALL_OBJECTS)
@@ -85,6 +89,10 @@ $(OBJDIR)/$(INNER_SRCDIR)/%.o: $(INNER_SRCDIR)/%.c
 
 # Outer Stub objects
 $(OBJDIR)/$(OUTER_SRCDIR)/%.o: $(OUTER_SRCDIR)/%.c
+	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+# Outer Stub crypto primitives objects
+$(OBJDIR)/$(OUTER_SRCDIR_CRYPTO)/%.o: $(OUTER_SRCDIR_CRYPTO)/%.c
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 # FIPS202 objects

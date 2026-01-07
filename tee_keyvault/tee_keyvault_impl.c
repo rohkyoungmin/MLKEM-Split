@@ -13,11 +13,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include "tee_keyvault_interface.h"
-#include "common.h"
+#include "../outer_stub/crypto_primitives/common.h"
 #include "indcpa.h"
 #include "randombytes.h"
 #include "symmetric.h"
-#include "verify.h"
+#include "../outer_stub/crypto_primitives/verify.h"
 #include "../inner_policy/inner_policy_interface.h"
 
 /* Internal key storage structure */
@@ -317,7 +317,7 @@ int tee_keyvault_get_shared_secret(session_id_t session_id,
 
 /* SECRET RETURN
  * Store a shared secret and return session_id
- * Used by inner_policy after encapsulation
+ * Used internally by TEE after encapsulation
  */
 int tee_keyvault_session_store(const uint8_t ss[MLKEM_SSBYTES],
                                 session_id_t *session_id)
@@ -344,6 +344,47 @@ int tee_keyvault_session_store(const uint8_t ss[MLKEM_SSBYTES],
   *session_id = session_storage[session_slot].id;
   
   return TEE_SUCCESS;
+}
+
+/* SECRET INTERNAL
+ * Complete encapsulation using public key and buf.
+ * This function generates kr internally in TEE, uses it for encryption,
+ * and stores the shared secret internally.
+ * This ensures no secret material (kr, ss) exists in Inner Policy.
+ */
+int tee_keyvault_encapsulate_with_buf(const uint8_t pk[MLKEM_INDCCA_PUBLICKEYBYTES],
+                                      uint8_t ct[MLKEM_INDCCA_CIPHERTEXTBYTES],
+                                      const uint8_t buf[2 * MLKEM_SYMBYTES],
+                                      session_id_t *session_id)
+{
+  /* All secret operations happen in TEE */
+  MLK_ALIGN uint8_t kr[2 * MLKEM_SYMBYTES];
+  uint8_t ss[MLKEM_SSBYTES];
+  int ret = 0;
+  
+  /* Generate kr = Hash_G(buf) - SECRET: contains shared secret */
+  mlk_hash_g(kr, buf, 2 * MLKEM_SYMBYTES);
+  
+  /* Generate ciphertext using public key and kr+MLKEM_SYMBYTES (coins part) */
+  /* Note: mlk_indcpa_enc uses public key only, but kr+MLKEM_SYMBYTES is secret */
+  ret = mlk_indcpa_enc(ct, buf, pk, kr + MLKEM_SYMBYTES);
+  if (ret != 0)
+  {
+    mlk_zeroize(kr, sizeof(kr));
+    return TEE_ERR_FAIL;
+  }
+  
+  /* Extract shared secret from kr (first MLKEM_SYMBYTES bytes) */
+  mlk_memcpy(ss, kr, MLKEM_SYMBYTES);
+  
+  /* Store shared secret in TEE and get session_id */
+  ret = tee_keyvault_session_store(ss, session_id);
+  
+  /* Zeroize all secret material */
+  mlk_zeroize(kr, sizeof(kr));
+  mlk_zeroize(ss, sizeof(ss));
+  
+  return ret;
 }
 
 /* SECRET RETURN

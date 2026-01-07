@@ -17,8 +17,8 @@
 
 #include <stdint.h>
 
-#include "cbmc.h"
-#include "common.h"
+#include "../outer_stub/crypto_primitives/cbmc.h"
+#include "../outer_stub/crypto_primitives/common.h"
 #include MLK_FIPS202_HEADER_FILE
 #if !defined(MLK_CONFIG_SERIAL_FIPS202_ONLY)
 #include MLK_FIPS202X4_HEADER_FILE
