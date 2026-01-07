@@ -939,5 +939,5 @@ ML-KEM는 CCA-secure (Chosen Ciphertext Attack secure)를 보장합니다:
 
 **문서 버전**: 1.0  
 **최종 업데이트**: 2025-01-07  
-**작성자**: ML-KEM IFC Refactoring Team
+**작성자**: 노경민
 
